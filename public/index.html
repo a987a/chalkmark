@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- maximum-scale stops iOS zooming in when a text field is tapped -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>%WEB_TITLE%</title>
+    <meta name="theme-color" content="#0b0b0b" />
+    <!-- Home Screen app: full screen, its own name and icon -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Chalkmark" />
+    <link rel="apple-touch-icon" href="/chalkmark/icon-180.png" />
+    <link rel="manifest" href="/chalkmark/manifest.webmanifest" />
+    <style id="expo-reset">
+      html, body { height: 100%; background: #0b0b0b; }
+      body { overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run Chalkmark.</noscript>
+    <div id="root"></div>
+    <script>
+      // Offline support: sw.js keeps a copy of the app on the phone. Only on the published site, not the dev server.
+      if ('serviceWorker' in navigator && location.pathname.startsWith('/chalkmark') && location.port !== '8081') {
+        navigator.serviceWorker.register('/chalkmark/sw.js', { scope: '/chalkmark/' });
+      }
+    </script>
+  </body>
+</html>
