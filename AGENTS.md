@@ -44,8 +44,8 @@ Docs: https://docs.expo.dev/eas/index.md
 
 The user's climbing log lives only on their iPhone. An update must never lose or break it.
 
-- Never rename `app.json` `slug` (`chalkmark`), the storage keys in `src/store.tsx`, or any entry type `id` in `src/entryTypes/`.
+- Never rename `app.json` `slug` (`chalkmark`), the storage keys in `src/store.tsx`, or any entry type `id` in `src/entryTypes/`. Never rename the GitHub repo `a987a/chalkmark`, `experiments.baseUrl` (`/chalkmark`) in `app.json`, or the video database names in `src/webVideos.ts`: the installed Home Screen app finds its data by its web address.
 - Never remove or rename a field that is already saved. Add new fields with a default in the type's `defaults()`; old entries get it filled in on load (`withDefaults`).
 - If the saved shape must change, bump `SCHEMA` in `src/logic.ts` and add an `UPGRADES` step from the previous version, with a test in `src/logic.test.ts` that upgrades real old-format data.
 - Never write to storage before the log has loaded (`ready`). Restores only add missing entries (`mergeEntries`); nothing overwrites or deletes in bulk.
-- Before finishing: `npm test`, `npx tsc --noEmit`, `npx expo export --platform ios`.
+- Before finishing: `npm test`, `npx tsc --noEmit`, `npx expo export --platform ios`, `npm run build:web`. Pushing to `main` publishes the Home Screen app (`.github/workflows/pages.yml`).
