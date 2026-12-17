@@ -1,5 +1,10 @@
 // Repeaters: hang on / rest off, several reps per set, on an edge. Weight in lbs.
-import { Card, Field, Input, Label, Stepper } from '../ui';
+import { useState } from 'react';
+import { Text } from 'react-native';
+import { ChartCard, LineChart } from '../charts';
+import { maxBy, shortDate, type Entry } from '../logic';
+import { C } from '../theme';
+import { Card, Field, Input, Label, Segmented, Stepper } from '../ui';
 import type { EntryType } from './index';
 
 type Repeaters = { sets: number; reps: number; on: number; off: number; edge: number; weight: number; notes: string }; // on/off = seconds, weight = added lbs
@@ -26,6 +31,26 @@ function Form({ data, set }: { data: Repeaters; set: (p: Partial<Repeaters>) => 
   );
 }
 
+function Progress({ entries }: { entries: Entry[] }) {
+  // Weight only compares on the same edge, so chart one edge at a time.
+  const edges = [...new Set(entries.map(e => e.data.edge as number))].sort((a, b) => a - b);
+  const [picked, setPicked] = useState<number | null>(null);
+  if (!edges.length) return null;
+  const edge = picked != null && edges.includes(picked) ? picked : entries[entries.length - 1].data.edge;
+  const same = entries.filter(e => e.data.edge === edge);
+  const best = maxBy(same, e => e.date, e => e.data.weight);
+  const top = Math.max(...best.map(p => p.value));
+  const gain = best.length > 1 ? top - best[0].value : 0;
+  const secs = same.reduce((n, e) => n + e.data.sets * e.data.reps * e.data.on, 0);
+  return (
+    <ChartCard title="Repeaters" hint="heaviest added weight" big={lbs(top)} delta={gain > 0 ? `▲ ${gain} lbs` : undefined}>
+      {edges.length > 1 && <Segmented style={{ marginTop: 10 }} value={edge} onChange={setPicked} options={edges.map(x => ({ value: x, label: `${x} mm` }))} />}
+      <LineChart data={best.map(p => ({ label: shortDate(p.key), value: p.value }))} color={repeaters.color} format={v => `${Math.round(v)} lbs`} />
+      <Text style={{ color: C.muted, fontSize: 13, marginTop: 6 }}>{edge} mm · {same.length} sessions · {secs} s under load</Text>
+    </ChartCard>
+  );
+}
+
 export const repeaters: EntryType = {
   id: 'repeaters',
   label: 'Repeaters',
@@ -41,4 +66,5 @@ export const repeaters: EntryType = {
     ['Sets', String(d.sets)], ['Reps per set', String(d.reps)], ['Time on', `${d.on} s`], ['Time off', `${d.off} s`],
     ['Edge', `${d.edge} mm`], ['Added weight', lbs(d.weight)],
   ],
+  Progress,
 };
