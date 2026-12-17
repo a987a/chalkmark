@@ -9,6 +9,8 @@ import type { EntryType } from './index';
 
 const WALLS = ['Slab', 'Vertical', 'Overhang', 'Board'] as const;
 const BOARDS = ['Kilter', 'Tension', 'Moon'] as const;
+const GYMS = ['Hangar 18 South Bay', 'Hangar 18 Orange', 'Hangar 18 Rancho', 'Class 5', 'Long Beach Rising'];
+const CRAGS = ['Tramway', 'Stoney Point', 'Joshua Tree', 'Malibu'];
 const STYLES = ['Coordination', 'Balance/Technique', 'Power'];
 const HOLDS = ['Crimp', 'Sloper', 'Sidepull', 'Compression', 'Jug', 'Pinch'];
 export const HOLD_COLORS: [string, string][] = [
@@ -17,6 +19,9 @@ export const HOLD_COLORS: [string, string][] = [
 ];
 
 type Climb = {
+  setting: 'Indoor' | 'Outdoor';
+  gym?: string; // indoor only
+  crag?: string; // outdoor location
   wall: (typeof WALLS)[number];
   styles: string[];
   grade: number; // V grade
@@ -31,6 +36,8 @@ type Climb = {
   notes: string;
 };
 const isBoard = (d: Climb) => d.wall === 'Board';
+const outdoor = (d: Climb) => d.setting === 'Outdoor';
+const place = (d: Climb) => (outdoor(d) ? d.crag : d.gym);
 
 function GradePicker({ value, onChange }: { value: number; onChange: (g: number) => void }) {
   const ref = useRef<any>(null); // RN's ScrollView instance type isn't exported
@@ -71,8 +78,18 @@ function Swatches({ value, onChange }: { value?: string; onChange: (v?: string) 
 function Form({ data, set }: { data: Climb; set: (p: Partial<Climb>) => void }) {
   return (
     <>
+      <Segmented options={[{ value: 'Indoor', label: 'Indoor' }, { value: 'Outdoor', label: 'Outdoor' }]} value={data.setting}
+        onChange={setting => set(setting === 'Outdoor' && isBoard(data) ? { setting, wall: 'Overhang' } : { setting })} />
+      <Label>{outdoor(data) ? 'Location' : 'Gym'}</Label>
+      {outdoor(data) ? (
+        <Chips single options={CRAGS} value={data.crag ? [data.crag] : []} onChange={v => set({ crag: v[0] })} />
+      ) : (
+        <Chips single options={GYMS} value={data.gym ? [data.gym] : []} onChange={v => set({ gym: v[0] })} />
+      )}
+
       <Label>Wall</Label>
-      <Segmented options={WALLS.map(w => ({ value: w, label: w }))} value={data.wall} onChange={wall => set({ wall })} />
+      {/* No boards outside */}
+      <Segmented options={WALLS.filter(w => !outdoor(data) || w !== 'Board').map(w => ({ value: w, label: w }))} value={data.wall} onChange={wall => set({ wall })} />
 
       {isBoard(data) ? (
         <>
@@ -90,8 +107,12 @@ function Form({ data, set }: { data: Climb; set: (p: Partial<Climb>) => void }) 
         </>
       ) : (
         <>
-          <Label>Hold colour{data.holdColor ? ` · ${data.holdColor}` : ''}</Label>
-          <Swatches value={data.holdColor} onChange={holdColor => set({ holdColor })} />
+          {outdoor(data) ? null : (
+            <>
+              <Label>Hold colour{data.holdColor ? ` · ${data.holdColor}` : ''}</Label>
+              <Swatches value={data.holdColor} onChange={holdColor => set({ holdColor })} />
+            </>
+          )}
           <Label>Holds</Label>
           <Chips options={HOLDS} value={data.holds} onChange={holds => set({ holds })} />
         </>
@@ -175,23 +196,27 @@ export const climb: EntryType = {
   color: C.accent,
   description: 'Boulder or board problem, sent or not',
   // Keep the wall and board setup from the last climb: you usually log several in a row.
+  // gym/crag have no default: older climbs (logged before places existed) stay without one instead of getting a made-up gym.
   defaults: (last?: Climb): Climb => ({
+    setting: last?.setting ?? 'Indoor', gym: last?.gym, crag: last?.crag,
     wall: last?.wall ?? 'Overhang', board: last?.board ?? 'Kilter', angle: last?.angle ?? 40,
     styles: [], holds: [], grade: last?.grade ?? 4, attempts: 1, sent: true, notes: '',
   }),
   Form,
   summary: (d: Climb) => {
     const where = isBoard(d) ? `${d.board} · ${d.angle}°` : d.wall;
-    const bits = isBoard(d) ? [d.name && `“${d.name}”`, ...d.styles] : [d.holdColor, ...d.holds, ...d.styles];
+    const bits = [place(d), ...(isBoard(d) ? [d.name && `“${d.name}”`, ...d.styles] : [!outdoor(d) && d.holdColor, ...d.holds, ...d.styles])];
     return { badge: vLabel(d.grade), title: where, subtitle: [...bits.filter(Boolean), attemptsText(d)].join(' · '), status: d.sent ? 'sent' : 'project' };
   },
   details: (d: Climb) =>
     [
       ['Grade', `${vLabel(d.grade)} · Font ${fontLabel(d.grade)}`],
+      ['Setting', d.setting],
+      [outdoor(d) ? 'Location' : 'Gym', place(d) ?? '—'],
       ['Wall', d.wall],
       ...(isBoard(d)
         ? [['Board', d.board ?? ''], ['Climb name', d.name || '—'], ['Angle', `${d.angle}°`]]
-        : [['Hold colour', d.holdColor ?? '—'], ['Holds', d.holds.join(', ') || '—']]),
+        : [...(outdoor(d) ? [] : [['Hold colour', d.holdColor ?? '—']]), ['Holds', d.holds.join(', ') || '—']]),
       ['Style', d.styles.join(', ') || '—'],
       ['Attempts', String(d.attempts)],
       ['Result', d.sent ? (d.attempts === 1 ? 'Flash' : 'Sent') : 'Not sent'],

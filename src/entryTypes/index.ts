@@ -6,8 +6,11 @@ import type { Ionicons } from '@expo/vector-icons';
 import type { FC } from 'react';
 import type { Entry } from '../logic';
 import { climb } from './climb';
+import { frontlever } from './frontlever';
 import { hangs } from './hangs';
+import { pistol, slrdl } from './legs';
 import { pullups } from './pullups';
+import { repeaters } from './repeaters';
 
 export type EntryType = {
   id: string; // stored on each entry; never change it once you have data
@@ -24,7 +27,7 @@ export type EntryType = {
   Progress?: FC<{ entries: Entry[] }>;
 };
 
-export const TYPES: EntryType[] = [climb, pullups, hangs];
+export const TYPES: EntryType[] = [climb, pullups, hangs, repeaters, frontlever, slrdl, pistol];
 export const typeOf = (id: string) => TYPES.find(t => t.id === id);
 
 /** Fill fields that an older version of the app didn't save, so old entries keep working after updates. */

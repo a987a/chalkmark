@@ -10,11 +10,23 @@ import type { EntryType } from './index';
 
 type Hangs = { edge: number; fingers: 2 | 3 | 4; arms: 1 | 2; weight: number; sets: number[]; notes: string }; // sets = seconds
 const EDGES = [10, 15, 20, 25];
+const GUIDE = [
+  ['Edge', '20–25 mm'],
+  ['Sets', '5–6 sets/reps'],
+  ['Hang', '10 seconds, with 1–2 seconds left in reserve'],
+  ['Rest', '3–5 minutes between sets'],
+];
 const grip = (d: Hangs) => `${d.edge} mm · ${d.fingers} fingers · ${d.arms === 1 ? 'one arm' : 'two arm'}`;
 
 function Form({ data, set }: { data: Hangs; set: (p: Partial<Hangs>) => void }) {
   return (
     <>
+      <Card style={{ marginTop: 4 }}>
+        <Text style={{ color: C.text, fontSize: 15, fontWeight: '600', marginBottom: 6 }}>Max hang guide</Text>
+        {GUIDE.map(([k, v]) => (
+          <Text key={k} style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}><Text style={{ color: C.text }}>{k}</Text>  {v}</Text>
+        ))}
+      </Card>
       <Label>Edge</Label>
       <Chips single options={EDGES.map(e => `${e} mm`)} value={[`${data.edge} mm`]} onChange={v => v[0] && set({ edge: parseInt(v[0], 10) })} />
       <Card style={{ padding: 0, marginTop: 12 }}>
